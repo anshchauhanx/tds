@@ -1,0 +1,59 @@
+# This workflow is triggered on pushes to the repository or can be run manually
+name: Matrix Build CI
+
+on:
+  push:
+  workflow_dispatch: # Allows manual triggering from the Actions tab
+
+jobs:
+  build:
+    # This job will run on the latest Ubuntu runner
+    runs-on: ubuntu-latest
+
+    # Define the matrix strategy
+    strategy:
+      fail-fast: false # Ensures all matrix jobs run even if one fails
+      matrix:
+        # We will use 3 different Python versions as our matrix variants
+        # This will create 3 parallel jobs
+        python-version: ['3.9', '3.10', '3.11']
+
+    steps:
+      # 1. Check out the repository code
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      # 2. Set up the specific Python version for this matrix job
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # 3. Step with the required identifier: matrix-fe69cac
+      - name: Display build variant
+        id: matrix-fe69cac # This step includes the required identifier
+        run: echo "Building for Python version ${{ matrix.python-version }}"
+
+      # 4. Generate a unique build artifact for this matrix job
+      - name: Generate build artifact
+        run: |
+          # Create a unique filename for the artifact content
+          ARTIFACT_FILE="build-output-py${{ matrix.python-version }}.txt"
+
+          # Write unique, non-empty content to the file
+          echo "This is the build output for Python ${{ matrix.python-version }}." > $ARTIFACT_FILE
+          echo "Build completed at $(date)" >> $ARTIFACT_FILE
+
+          # Verify content
+          echo "Generated artifact file: $ARTIFACT_FILE"
+          cat $ARTIFACT_FILE
+
+      # 5. Upload the unique artifact
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          # Create the artifact name with the required prefix and variant
+          name: build-fe69cac-py${{ matrix.python-version }}
+
+          # Specify the path to the file(s) to upload
+          path: build-output-py${{ matrix.python-version }}.txt
